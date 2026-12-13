@@ -1,0 +1,65 @@
+name: _stack (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: Ambiente (dev)
+        type: string
+        required: true
+      action:
+        description: up | down
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  LOCATION: eastus2
+  STACK_NAME: stk-sf-${{ inputs.environment }}-eus2
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: stack-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Up - create/update deployment stack
+        if: inputs.action == 'up'
+        run: |
+          az stack sub create \
+            --name "$STACK_NAME" \
+            --location "$LOCATION" \
+            --template-file infra/main.bicep \
+            --parameters "infra/env/${{ inputs.environment }}.bicepparam" \
+            --action-on-unmanage deleteAll \
+            --deny-settings-mode none \
+            --yes \
+            --query outputs -o json | tee outputs.json
+          {
+            echo "### Ambiente ${{ inputs.environment }} arriba"
+            echo '```json'
+            cat outputs.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Down - delete deployment stack and managed resources
+        if: inputs.action == 'down'
+        run: |
+          az stack sub delete \
+            --name "$STACK_NAME" \
+            --action-on-unmanage deleteAll \
+            --yes
+          echo "### Ambiente ${{ inputs.environment }} eliminado" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,25 @@
+name: env-up
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente
+        type: choice
+        options: [dev]
+        default: dev
+  push:
+    branches: [main]
+    paths: ['infra/**']
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  up:
+    uses: ./.github/workflows/_stack.yml
+    with:
+      environment: ${{ inputs.environment || 'dev' }}
+      action: up
+    secrets: inherit

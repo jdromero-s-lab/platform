@@ -1,0 +1,16 @@
+{
+  "analyzers": {
+    "core": {
+      "enabled": true,
+      "rules": {
+        "no-unused-params": { "level": "error" },
+        "no-unused-vars": { "level": "error" },
+        "no-hardcoded-env-urls": { "level": "error" },
+        "use-recent-api-versions": { "level": "warning" },
+        "secure-secrets-in-params": { "level": "error" },
+        "adminusername-should-not-be-literal": { "level": "error" },
+        "outputs-should-not-contain-secrets": { "level": "error" }
+      }
+    }
+  }
+}

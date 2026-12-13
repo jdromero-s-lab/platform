@@ -1,0 +1,37 @@
+name: env-down
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente
+        type: choice
+        options: [dev]
+        default: dev
+      confirm:
+        description: Escribe el nombre del ambiente para confirmar la destrucción
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar confirmación
+        run: |
+          if [ "${{ inputs.confirm }}" != "${{ inputs.environment }}" ]; then
+            echo "::error::La confirmación no coincide con el ambiente."
+            exit 1
+          fi
+
+  down:
+    needs: guard
+    uses: ./.github/workflows/_stack.yml
+    with:
+      environment: ${{ inputs.environment }}
+      action: down
+    secrets: inherit
