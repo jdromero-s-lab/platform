@@ -17,7 +17,7 @@ az login
 gh auth login
 ./scripts/bootstrap-oidc.ps1
 ```
-Crea la app/SP en Entra ID, credenciales federadas, rol Contributor y las variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` + environment `dev`.
+Crea la app/SP en Entra ID, credenciales federadas (rama `main` y PRs; sin GitHub Environments por el plan Free), rol Contributor y las variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`.
 
 ## Levantar / bajar
 ```bash

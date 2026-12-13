@@ -6,8 +6,7 @@
 [CmdletBinding()]
 param(
   [string]$Repo = 'jdromero-s-lab/platform',
-  [string]$AppName = 'sp-gh-jdromero-s-lab-platform',
-  [string[]]$Environments = @('dev')
+  [string]$AppName = 'sp-gh-jdromero-s-lab-platform'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -21,8 +20,11 @@ $spId = az ad sp list --filter "appId eq '$appId'" --query '[0].id' -o tsv
 if (-not $spId) { az ad sp create --id $appId | Out-Null }
 
 # Federated credentials
-$subjects = @{ 'pull-request' = "repo:${Repo}:pull_request" }
-foreach ($e in $Environments) { $subjects["env-$e"] = "repo:${Repo}:environment:$e" }
+# Sin GitHub Environments (plan Free + repo privado): se federa por rama main y PRs.
+$subjects = @{
+  'pull-request' = "repo:${Repo}:pull_request"
+  'branch-main'  = "repo:${Repo}:ref:refs/heads/main"
+}
 $existing = az ad app federated-credential list --id $appId --query '[].name' -o tsv
 foreach ($name in $subjects.Keys) {
   if ($existing -contains $name) { continue }
@@ -45,6 +47,5 @@ if (-not $has) {
 gh variable set AZURE_CLIENT_ID       --repo $Repo --body $appId
 gh variable set AZURE_TENANT_ID       --repo $Repo --body $sub.tenant
 gh variable set AZURE_SUBSCRIPTION_ID --repo $Repo --body $sub.id
-foreach ($e in $Environments) { gh api -X PUT "repos/$Repo/environments/$e" | Out-Null }
 
 Write-Host "Listo. clientId=$appId"

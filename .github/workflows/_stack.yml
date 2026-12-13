@@ -23,7 +23,6 @@ env:
 jobs:
   stack:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
     concurrency:
       group: stack-${{ inputs.environment }}
       cancel-in-progress: false

@@ -9,7 +9,7 @@ El repo `platform` aprovisiona la base de la software factory (RG + ACR Basic) y
 ## Decisión
 1. **Bicep** como IaC (nativo Azure, sin backend de estado que operar).
 2. **Deployment Stacks** a nivel suscripción: `up` = `az stack sub create`, `down` = `az stack sub delete --action-on-unmanage deleteAll`. Da un teardown determinista de todo lo gestionado.
-3. **OIDC federado** (sin secretos de larga duración). Credenciales federadas por `environment:<env>` y `pull_request`.
+3. **OIDC federado** (sin secretos de larga duración). Credenciales federadas por `ref:refs/heads/main` y `pull_request` (los GitHub Environments no están disponibles en repos privados del plan Free). Todos los repos del lab son privados.
 4. Región `eastus2`, prefijo `sf`; nombres `rg-sf-<env>-eus2`, ACR con sufijo `uniqueString` por unicidad global.
 5. Gobierno inicial: tags obligatorios, linter estricto, what-if en PR, confirmación explícita para `down`.
 
