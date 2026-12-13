@@ -55,8 +55,17 @@ foreach ($e in $Environments) {
     reviewers = @(@{ type = 'User'; id = [int]$me })
     deployment_branch_policy = @{ protected_branches = $false; custom_branch_policies = $true }
   } | ConvertTo-Json -Depth 5 -Compress
-  $cfg | gh api -X PUT "repos/$Repo/environments/$e" --input - | Out-Null
-  '{"name":"main","type":"branch"}' | gh api -X POST "repos/$Repo/environments/$e/deployment-branch-policies" --input - 2>$null | Out-Null
+  # Archivos UTF-8 sin BOM: en Windows PowerShell 5.1 los pipes a gh rompen el JSON.
+  $f1 = New-TemporaryFile; $f2 = New-TemporaryFile
+  $utf8 = New-Object System.Text.UTF8Encoding($false)
+  [IO.File]::WriteAllText($f1, $cfg, $utf8)
+  [IO.File]::WriteAllText($f2, '{"name":"main","type":"branch"}', $utf8)
+  gh api -X PUT "repos/$Repo/environments/$e" --input $f1 | Out-Null
+  $pol = gh api "repos/$Repo/environments/$e/deployment-branch-policies" --jq '.branch_policies[].name'
+  if ($pol -notcontains 'main') {
+    gh api -X POST "repos/$Repo/environments/$e/deployment-branch-policies" --input $f2 | Out-Null
+  }
+  Remove-Item $f1, $f2
 }
 
 Write-Host "Listo. clientId=$appId"
