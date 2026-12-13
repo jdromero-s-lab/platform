@@ -60,6 +60,24 @@ if ($GrantPlatformRoles) {
     az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal `
       --role Contributor --scope $scope | Out-Null
   }
+
+  # RBAC Administrator con condición (ADR 0002): puede crear/borrar role assignments solo de
+  # AcrPull, AcrPush, Contributor, Monitoring Reader y Log Analytics Reader, y solo para ServicePrincipals.
+  $rbacAdmin = 'f58310d9-a9f6-439a-9e8d-f62e7b41a168'
+  $allowed = '7f951dda-4ed3-4680-a7ca-43fe172d538d, 8311e382-0749-4cb8-b61a-304f252e45ec, b24988ac-6180-42a0-ab88-20f7382dd24c, 43d0d8ad-25c7-4714-9337-8ba259a9fe05, 73c42c96-874c-492b-b04d-ab87d138a893'
+  $req = "@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$allowed} AND @Request[Microsoft.Authorization/roleAssignments:PrincipalType] StringEqualsIgnoreCase 'ServicePrincipal'"
+  $res = "@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$allowed} AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalType] StringEqualsIgnoreCase 'ServicePrincipal'"
+  $cond = "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR ($req)) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR ($res))"
+  $hasAdmin = az role assignment list --assignee $appId --scope $scope --role $rbacAdmin --query '[0].id' -o tsv
+  if (-not $hasAdmin) {
+    # --condition emite una advertencia "preview" por stderr; no debe tratarse como error.
+    $ErrorActionPreference = 'Continue'
+    az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal `
+      --role $rbacAdmin --scope $scope --condition $cond --condition-version 2.0 2>$null | Out-Null
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($code -ne 0) { throw 'No se pudo crear la asignación RBAC Administrator con condición.' }
+  }
 }
 
 # GitHub: variables de repo (no son secretos)

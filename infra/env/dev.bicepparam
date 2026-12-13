@@ -8,3 +8,5 @@ param tags = {
   owner: 'jdromero'
   costCenter: 'lab'
 }
+// Lo inyecta el workflow desde la variable de repo SUPPLY_CHAIN_PRINCIPAL_ID (no es un secreto).
+param supplyChainPrincipalId = readEnvironmentVariable('SUPPLY_CHAIN_PRINCIPAL_ID', '')

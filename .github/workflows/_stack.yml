@@ -18,6 +18,7 @@ permissions:
 
 env:
   LOCATION: eastus2
+  SUPPLY_CHAIN_PRINCIPAL_ID: ${{ vars.SUPPLY_CHAIN_PRINCIPAL_ID }}
   STACK_NAME: stk-sf-${{ inputs.environment }}-eus2
 
 jobs:
