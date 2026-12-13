@@ -6,7 +6,8 @@
 [CmdletBinding()]
 param(
   [string]$Repo = 'jdromero-s-lab/platform',
-  [string]$AppName = 'sp-gh-jdromero-s-lab-platform'
+  [string]$AppName = 'sp-gh-jdromero-s-lab-platform',
+  [string[]]$Environments = @('dev')
 )
 $ErrorActionPreference = 'Stop'
 
@@ -20,11 +21,10 @@ $spId = az ad sp list --filter "appId eq '$appId'" --query '[0].id' -o tsv
 if (-not $spId) { az ad sp create --id $appId | Out-Null }
 
 # Federated credentials
-# Sin GitHub Environments (plan Free + repo privado): se federa por rama main y PRs.
-$subjects = @{
-  'pull-request' = "repo:${Repo}:pull_request"
-  'branch-main'  = "repo:${Repo}:ref:refs/heads/main"
-}
+# Repo público: solo se federa por environment (protegido: revisor + solo rama main).
+# Sin credencial para pull_request ni ramas arbitrarias.
+$subjects = @{}
+foreach ($e in $Environments) { $subjects["env-$e"] = "repo:${Repo}:environment:$e" }
 $existing = az ad app federated-credential list --id $appId --query '[].name' -o tsv
 foreach ($name in $subjects.Keys) {
   if ($existing -contains $name) { continue }
@@ -47,5 +47,16 @@ if (-not $has) {
 gh variable set AZURE_CLIENT_ID       --repo $Repo --body $appId
 gh variable set AZURE_TENANT_ID       --repo $Repo --body $sub.tenant
 gh variable set AZURE_SUBSCRIPTION_ID --repo $Repo --body $sub.id
+
+# Environments protegidos: revisor requerido (quien ejecuta) + solo despliega desde main.
+$me = gh api user --jq '.id'
+foreach ($e in $Environments) {
+  $cfg = @{
+    reviewers = @(@{ type = 'User'; id = [int]$me })
+    deployment_branch_policy = @{ protected_branches = $false; custom_branch_policies = $true }
+  } | ConvertTo-Json -Depth 5 -Compress
+  $cfg | gh api -X PUT "repos/$Repo/environments/$e" --input - | Out-Null
+  '{"name":"main","type":"branch"}' | gh api -X POST "repos/$Repo/environments/$e/deployment-branch-policies" --input - 2>$null | Out-Null
+}
 
 Write-Host "Listo. clientId=$appId"

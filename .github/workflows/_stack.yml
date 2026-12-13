@@ -23,6 +23,7 @@ env:
 jobs:
   stack:
     runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
     concurrency:
       group: stack-${{ inputs.environment }}
       cancel-in-progress: false
@@ -34,6 +35,14 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Up - what-if
+        if: inputs.action == 'up'
+        run: |
+          az deployment sub what-if \
+            --location "$LOCATION" \
+            --template-file infra/main.bicep \
+            --parameters "infra/env/${{ inputs.environment }}.bicepparam"
 
       - name: Up - create/update deployment stack
         if: inputs.action == 'up'
